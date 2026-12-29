@@ -9,6 +9,16 @@ name: TeomOS build (macOS dmg + Ubuntu deb)
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: "Что собирать"
+        type: choice
+        required: false
+        default: all
+        options:
+          - all
+          - macos
+          - ubuntu
 
 env:
   RUST_VERSION: "1.75"
@@ -26,6 +36,7 @@ jobs:
     uses: ./.github/workflows/bridge.yml
 
   ubuntu:
+    if: ${{ inputs.platform != 'macos' }}
     name: ubuntu ${{ matrix.job.arch }}
     runs-on: ${{ matrix.job.on }}
     needs: [generate-bridge]
@@ -290,6 +301,7 @@ jobs:
           if-no-files-found: error
 
   macos:
+    if: ${{ inputs.platform != 'ubuntu' }}
     name: macos ${{ matrix.job.arch }}
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
@@ -442,6 +454,17 @@ jobs:
             echo "MACOSX_DEPLOYMENT_TARGET=${MIN_MACOS_VERSION}" >> "$GITHUB_ENV"
           fi
           ./build.py --flutter --hwcodec --unix-file-copy-paste ${{ matrix.job.extra-build-args }}
+
+      - name: Ad-hoc codesign
+        # У сборки нет Developer ID, поэтому подписываем ad-hoc сертификатом: без этого
+        # на macOS 15/26 приложение часто открывается как «повреждено».
+        # hardened runtime не включаем, чтобы не сломать загрузку плагинов.
+        run: |
+          APP=./flutter/build/macos/Build/Products/Release/RustDesk.app
+          codesign --force --deep --sign - \
+            --entitlements ./flutter/macos/Runner/Release.entitlements "$APP"
+          codesign -dv --verbose=4 "$APP" 2>&1 | head -20 || true
+          spctl -a -vv "$APP" 2>&1 || true
 
       - name: create dmg
         run: |
