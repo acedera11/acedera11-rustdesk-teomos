@@ -19,6 +19,14 @@ on:
           - all
           - macos
           - ubuntu
+  # чтобы запускать сборку без GitHub API/токена: push в ветку сам поднимает ран
+  push:
+    branches:
+      - teomos-1.5.3
+
+# нужно для публикации .deb/.dmg в Release (оттуда файлы качаются без авторизации)
+permissions:
+  contents: write
 
 env:
   RUST_VERSION: "1.75"
@@ -300,6 +308,15 @@ jobs:
           path: teomos-rustdesk-${{ env.VERSION }}-${{ matrix.job.deb_arch }}.deb
           if-no-files-found: error
 
+      - name: Publish to Release
+        # выкладываем в Release, чтобы файлы можно было качать без токена (публичный форк)
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+        with:
+          tag_name: teomos-${{ env.VERSION }}
+          prerelease: true
+          files: teomos-rustdesk-${{ env.VERSION }}-${{ matrix.job.deb_arch }}.deb
+          fail_on_unmatched_files: true
+
   macos:
     if: ${{ inputs.platform != 'ubuntu' }}
     name: macos ${{ matrix.job.arch }}
@@ -479,3 +496,11 @@ jobs:
           name: teomos-rustdesk-${{ env.VERSION }}-macos-${{ matrix.job.arch }}
           path: teomos-rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg
           if-no-files-found: error
+
+      - name: Publish to Release
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+        with:
+          tag_name: teomos-${{ env.VERSION }}
+          prerelease: true
+          files: teomos-rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg
+          fail_on_unmatched_files: true
