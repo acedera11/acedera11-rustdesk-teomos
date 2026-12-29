@@ -1,0 +1,16 @@
+name: macOS runner smoke test
+
+# Дешёвая проверка доступны ли вообще macOS-hosted-раннеры этому аккаунту:
+# если эта джоба тоже отменится с «not acquired by Runner» — дело не в нашем сборочном workflow.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/macos-smoke.yml
+
+jobs:
+  smoke:
+    runs-on: macos-14
+    timeout-minutes: 10
+    steps:
+      - run: sw_vers && uname -m && echo OK

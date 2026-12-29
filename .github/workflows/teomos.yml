@@ -23,6 +23,11 @@ on:
   push:
     branches:
       - teomos-1.5.3
+  # с ноября 2026 у GitHub дефицит macOS-раннеров: джоба висит ~15 мин без машины и отменяется
+  # («The job was not acquired by Runner of type hosted»), GitHub обещает восстановиться к янв-февр.
+  # Поэтому macOS-сборка дополнительно повторяется по расписанию, пока не поймает свободный Mac.
+  schedule:
+    - cron: '17 */6 * * *'
 
 # нужно для публикации .deb/.dmg в Release (оттуда файлы качаются без авторизации)
 permissions:
@@ -44,7 +49,8 @@ jobs:
     uses: ./.github/workflows/bridge.yml
 
   ubuntu:
-    if: ${{ inputs.platform != 'macos' }}
+    # по расписанию гоняем только macOS — Ubuntu уже лежит в Release
+    if: ${{ github.event_name != 'schedule' && inputs.platform != 'macos' }}
     name: ubuntu ${{ matrix.job.arch }}
     runs-on: ${{ matrix.job.on }}
     needs: [generate-bridge]
